@@ -523,7 +523,7 @@ def build_interior(pdf_path):
     c.showPage()
     page_num += 1
 
-    # Pages 39-40: Alphabetical Herb Index & Apothecary Conversion Chart
+    # Page 39: Apothecary Measurement & Ratio Guide
     draw_page_chrome(c, W, H, page_num, "MEASUREMENTS & CONVERSIONS")
     c.setFillColor(SAGE_DARK)
     c.setFont("Times-Bold", 17)
@@ -575,46 +575,6 @@ def build_interior(pdf_path):
     c.drawCentredString(W / 2, 3.35 * inch, "— Md Moinul Islam —")
     c.save()
 
-def draw_vintage_floral_corner(c, cx, cy, flip_x=1, flip_y=1):
-    c.saveState()
-    c.translate(cx, cy)
-    c.scale(flip_x, flip_y)
-    # Golden botanical vine & rose-chamomile corner cluster matching vintage apothecary cover
-    c.setStrokeColor(GOLD_MUTED)
-    c.setLineWidth(1.5)
-    p = c.beginPath()
-    p.moveTo(0, 0)
-    p.curveTo(0.45 * inch, 0.12 * inch, 0.85 * inch, 0.45 * inch, 1.25 * inch, 1.05 * inch)
-    p.moveTo(0.15 * inch, 0.05 * inch)
-    p.curveTo(0.65 * inch, 0.05 * inch, 1.15 * inch, 0.18 * inch, 1.65 * inch, 0.42 * inch)
-    p.moveTo(0.05 * inch, 0.15 * inch)
-    p.curveTo(0.08 * inch, 0.65 * inch, 0.22 * inch, 1.15 * inch, 0.48 * inch, 1.62 * inch)
-    c.drawPath(p, stroke=1, fill=0)
-
-    c.setFillColor(colors.Color(86/255, 118/255, 88/255))
-    for lx, ly, ang in [(0.55, 0.22, 25), (0.95, 0.55, 45), (1.35, 0.30, 15), (0.28, 0.85, 65), (0.42, 1.32, 75)]:
-        c.saveState()
-        c.translate(lx * inch, ly * inch)
-        c.rotate(ang)
-        c.ellipse(-0.18 * inch, -0.06 * inch, 0.18 * inch, 0.06 * inch, fill=1, stroke=1)
-        c.restoreState()
-
-    for fx, fy, rad_sz, col in [
-        (0.38, 0.36, 0.22, colors.Color(196/255, 112/255, 118/255)),
-        (0.88, 0.82, 0.16, GOLD_BRIGHT),
-        (1.42, 0.38, 0.14, colors.Color(218/255, 172/255, 112/255)),
-        (0.36, 1.38, 0.14, colors.Color(178/255, 132/255, 176/255))
-    ]:
-        c.setFillColor(col)
-        for a in range(0, 360, 45):
-            r = math.radians(a)
-            c.circle(fx * inch + math.cos(r) * rad_sz * 0.55 * inch,
-                     fy * inch + math.sin(r) * rad_sz * 0.55 * inch,
-                     rad_sz * 0.42 * inch, fill=1, stroke=0)
-        c.setFillColor(PLUM_DARK)
-        c.circle(fx * inch, fy * inch, rad_sz * 0.28 * inch, fill=1, stroke=0)
-    c.restoreState()
-
 def build_cover(pdf_path, pages=40):
     # Exact KDP 8.5 x 11 Wraparound Cover Dimensions (Standard Color / White Paper: 0.002252 in/page)
     trim_w, trim_h = 8.5 * inch, 11.0 * inch
@@ -626,7 +586,7 @@ def build_cover(pdf_path, pages=40):
     c = canvas.Canvas(pdf_path, pagesize=(total_w, total_h))
     c.setTitle("The Home Apothecary & Herbal Remedies Handbook — Cover")
 
-    # Deep Vintage Plum Background
+    # Deep Vintage Plum Background matching front_cover.jpg
     c.setFillColor(PLUM_BG)
     c.rect(0, 0, total_w, total_h, fill=1, stroke=0)
 
@@ -638,65 +598,24 @@ def build_cover(pdf_path, pages=40):
     c.setFillColor(PLUM_DARK)
     c.rect(spine_x0, 0, spine_w, total_h, fill=1, stroke=0)
 
-    # Front Cover Double Ornate Gold Frame + Botanical Corners
-    fx_center = front_x0 + trim_w / 2
+    # Front Cover: High-Detail Vintage Botanical Art (front_cover.jpg)
+    if os.path.exists("front_cover.jpg"):
+        c.drawImage("front_cover.jpg", front_x0, 0, width=trim_w + bleed, height=total_h, preserveAspectRatio=False)
+
+    # Back Cover Design & Blurb (Left Side)
+    bx_center = back_x0 + trim_w / 2
     pad = 0.52 * inch
     c.setStrokeColor(GOLD_BRIGHT)
-    c.setLineWidth(2.0)
-    c.rect(front_x0 + pad, bleed + pad, trim_w - 2 * pad, trim_h - 2 * pad)
-    c.setLineWidth(0.7)
-    c.rect(front_x0 + pad + 0.10 * inch, bleed + pad + 0.10 * inch,
-           trim_w - 2 * pad - 0.20 * inch, trim_h - 2 * pad - 0.20 * inch)
-
-    draw_vintage_floral_corner(c, front_x0 + pad + 0.08 * inch, bleed + pad + 0.08 * inch, 1, 1)
-    draw_vintage_floral_corner(c, front_x0 + trim_w - pad - 0.08 * inch, bleed + pad + 0.08 * inch, -1, 1)
-    draw_vintage_floral_corner(c, front_x0 + pad + 0.08 * inch, bleed + trim_h - pad - 0.08 * inch, 1, -1)
-    draw_vintage_floral_corner(c, front_x0 + trim_w - pad - 0.08 * inch, bleed + trim_h - pad - 0.08 * inch, -1, -1)
-
-    # Front Cover Typography (Gold Foil Look)
-    c.setFillColor(GOLD_BRIGHT)
-    c.setFont("Helvetica-Bold", 10.5)
-    c.drawCentredString(fx_center, bleed + 9.25 * inch, "ILLUSTRATED BOTANICAL FORMULARY • 112 REMEDIES")
-
-    c.setFont("Times-Bold", 36)
-    c.drawCentredString(fx_center, bleed + 8.35 * inch, "THE HOME")
-    c.drawCentredString(fx_center, bleed + 7.75 * inch, "APOTHECARY")
-    c.setFont("Times-Bold", 24)
-    c.drawCentredString(fx_center, bleed + 7.20 * inch, "& HERBAL REMEDIES")
-    c.drawCentredString(fx_center, bleed + 6.78 * inch, "HANDBOOK")
-
-    # Central Botanical Medallion
-    med_y = bleed + 4.75 * inch
-    c.setFillColor(PLUM_DARK)
-    c.setStrokeColor(GOLD_BRIGHT)
-    c.setLineWidth(1.8)
-    c.circle(fx_center, med_y, 1.35 * inch, fill=1, stroke=1)
-    c.setLineWidth(0.6)
-    c.circle(fx_center, med_y, 1.24 * inch, fill=0, stroke=1)
-    draw_herb_icon(c, "chamomile", fx_center - 0.55 * inch, med_y, scale=1.7)
-    draw_herb_icon(c, "elderberry", fx_center, med_y + 0.08 * inch, scale=1.9)
-    draw_herb_icon(c, "rosemary", fx_center + 0.55 * inch, med_y, scale=1.7)
-
-    c.setFillColor(CREAM_PAPER)
-    c.setFont("Times-Italic", 13)
-    c.drawCentredString(fx_center, bleed + 2.85 * inch, "Step-by-Step Teas, Tinctures, Syrups, Salves &")
-    c.drawCentredString(fx_center, bleed + 2.60 * inch, "Traditional Remedies Across 14 Wellness Areas")
-
-    c.setStrokeColor(GOLD_MUTED)
-    c.line(fx_center - 1.8 * inch, bleed + 2.25 * inch, fx_center + 1.8 * inch, bleed + 2.25 * inch)
-    c.setFillColor(GOLD_BRIGHT)
-    c.setFont("Times-Bold", 16)
-    c.drawCentredString(fx_center, bleed + 1.75 * inch, "Md Moinul Islam")
-
-    # Back Cover Design & Blurb
-    bx_center = back_x0 + trim_w / 2
-    c.setStrokeColor(GOLD_MUTED)
-    c.setLineWidth(1.2)
+    c.setLineWidth(1.6)
     c.rect(back_x0 + pad, bleed + pad, trim_w - 2 * pad, trim_h - 2 * pad)
+    c.setLineWidth(0.6)
+    c.rect(back_x0 + pad + 0.08 * inch, bleed + pad + 0.08 * inch,
+           trim_w - 2 * pad - 0.16 * inch, trim_h - 2 * pad - 0.16 * inch)
+
     c.setFillColor(GOLD_BRIGHT)
-    c.setFont("Times-Bold", 20)
-    c.drawCentredString(bx_center, bleed + 9.20 * inch, "CRAFT TIME-HONORED HERBAL REMEDIES AT HOME")
-    c.line(bx_center - 2.4 * inch, bleed + 9.00 * inch, bx_center + 2.4 * inch, bleed + 9.00 * inch)
+    c.setFont("Times-Bold", 19)
+    c.drawCentredString(bx_center, bleed + 9.25 * inch, "CRAFT TIME-HONORED HERBAL REMEDIES AT HOME")
+    c.line(bx_center - 2.5 * inch, bleed + 9.02 * inch, bx_center + 2.5 * inch, bleed + 9.02 * inch)
 
     back_blurb = (
         "Discover the comforting art of traditional home herbalism with 112 clear, well-organized formulations "
@@ -711,7 +630,7 @@ def build_cover(pdf_path, pages=40):
         "• Dedicated Safety & Contraindication Notes on every single remedy card",
         "• Quick-Reference Materia Medica Chart, Conversion Tables & Personal Batch Journal"
     ]
-    by = bleed + 6.90 * inch
+    by = bleed + 6.95 * inch
     for b_txt in bullets:
         by = draw_wrapped_block(c, b_txt, back_x0 + 1.15 * inch, by, trim_w - 2.30 * inch,
                                 font="Times-Italic", size=11, leading=15.5, color=GOLD_BRIGHT, max_lines=3) - 0.14 * inch
