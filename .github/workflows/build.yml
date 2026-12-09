@@ -12,9 +12,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install reportlab
+      - run: pip install reportlab pillow
       - run: python build_herbal_handbook.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Home-Apothecary-PDFs
+          name: Home-Apothecary-PDFs-76p
           path: output/*.pdf
