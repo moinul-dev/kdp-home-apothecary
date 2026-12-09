@@ -1,5 +1,6 @@
 import os
 import math
+from PIL import Image
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import inch
 from reportlab.lib import colors
@@ -23,6 +24,23 @@ SAGE_CARD = colors.Color(242/255, 247/255, 242/255)
 SAGE_BORDER = colors.Color(168/255, 192/255, 172/255)
 INK = colors.Color(30/255, 34/255, 32/255)
 MUTED_INK = colors.Color(92/255, 102/255, 96/255)
+
+AREA_NOTES = {
+    "01": "Restorative evening infusions, gentle nervine glycerites, and aromatic botanicals crafted to calm busy thoughts and support deep overnight renewal.",
+    "02": "Time-honored elderberry syrups, warming kitchen oxymels, and mineral-rich spring infusions to fortify seasonal resilience.",
+    "03": "Soothing demulcent roots, aromatic steam inhalations, and traditional herbal gargles designed to comfort dry airways and overworked throats.",
+    "04": "Carminative culinary seeds, bitter pre-meal tonics, and gentle floral teas formulated to ease post-meal heaviness and nourish gut harmony.",
+    "05": "Traditional roasted roots, bitter Mediterranean greens, and warming golden spices supporting natural liver vitality and clean metabolism.",
+    "06": "Cherished hawthorn berry tonics, ruby hibiscus infusions, and circulation-warming botanicals for steady cardiovascular poise.",
+    "07": "Hydrating demulcent infusions, potassium-rich garden leaves, and unsweetened botanical coolers supporting balanced fluid flow.",
+    "08": "Mineral-dense uterine tonics, warming cyclical decoctions, and cooling midlife infusions tailored across every stage of women's wellness.",
+    "09": "Grounding root decoctions, active heart teas, and adaptogenic elixirs supporting stamina, focus, and daily male vitality.",
+    "10": "Topical arnica recovery oils, warming joint salves, and mineral-rich bone broths crafted for tired muscles and active joints.",
+    "11": "Golden calendula skin balms, botanical hydrosol mists, and antioxidant infusions that nourish skin and hair from inside and out.",
+    "12": "Warming Ceylon cinnamon brews, prebiotic roasted roots, and unsweetened herbal refreshers supporting balanced daily energy.",
+    "13": "Revered cognitive infusions, longevity broths, and polyphenol-rich tonics designed to sustain mental clarity and graceful aging.",
+    "14": "Practical outdoor field poultices, cooling aloe sun gels, and travel-ready herbal drops for everyday household preparedness."
+}
 
 def draw_herb_icon(c, kind, cx, cy, scale=1.0):
     c.saveState()
@@ -126,7 +144,7 @@ def draw_page_chrome(c, W, H, page_num, header_label):
     c.drawCentredString(W / 2, 0.35 * inch, f"— {page_num} —")
     c.restoreState()
 
-def draw_wrapped_block(c, text, x, y, max_w, font="Times-Roman", size=8.0, leading=10.2, color=INK, max_lines=8):
+def draw_wrapped_block(c, text, x, y, max_w, font="Times-Roman", size=9.5, leading=13.0, color=INK, max_lines=12):
     c.saveState()
     c.setFillColor(color)
     c.setFont(font, size)
@@ -161,7 +179,7 @@ def build_interior(pdf_path):
     c.drawCentredString(W / 2, 7.98 * inch, "& HERBAL REMEDIES HANDBOOK")
     c.setFont("Times-Italic", 12.5)
     c.setFillColor(MUTED_INK)
-    c.drawCentredString(W / 2, 7.45 * inch, "A Practical Guide to Preparing Teas, Tinctures, Syrups, Salves & Botanical Formulations at Home")
+    c.drawCentredString(W / 2, 7.45 * inch, "A Practical Guide to Preparing 112 Teas, Tinctures, Syrups, Salves & Botanical Formulations at Home")
     draw_herb_icon(c, "chamomile", W / 2 - 1.4 * inch, 5.45 * inch, scale=2.2)
     draw_herb_icon(c, "elderberry", W / 2, 5.45 * inch, scale=2.2)
     draw_herb_icon(c, "rosemary", W / 2 + 1.4 * inch, 5.45 * inch, scale=2.2)
@@ -248,7 +266,7 @@ def build_interior(pdf_path):
     c.drawString(0.75 * inch, 9.25 * inch, "FINDING THE RIGHT FORMULATION")
     steps_intro = [
         "1. Select the wellness category from the Master Index that aligns with your goal.",
-        "2. Review the 8 structured recipe cards within that section to compare herbs and preparation styles.",
+        "2. Review the 8 large-format recipe cards within that section to compare herbs and preparation styles.",
         "3. Check the Ingredients and Storage column to confirm shelf life and batch yield.",
         "4. Always read the green Safety & Practical Note bar at the bottom of the card before beginning."
     ]
@@ -342,7 +360,7 @@ def build_interior(pdf_path):
     )
     c.showPage()
 
-    # Pages 6-7: Master Index
+    # Pages 6-7: Master Index (Updated exact page numbers for 76-page edition)
     for idx_page in range(2):
         draw_page_chrome(c, W, H, 6 + idx_page, "MASTER RECIPE INDEX")
         c.setFillColor(SAGE_DARK)
@@ -357,15 +375,18 @@ def build_interior(pdf_path):
             if col == 0 and a_idx > 0:
                 iy -= 2.35 * inch
             ix = 0.55 * inch + col * (col_w + 0.25 * inch)
-            base_pg = 8 + (int(num_str) - 1) * 2
+            # Each area takes 5 pages starting at p. 8 (1 divider + 4 recipe pages)
+            area_start_pg = 8 + (int(num_str) - 1) * 5
             c.setFillColor(SAGE_DARK)
             c.rect(ix, iy - 0.22 * inch, col_w, 0.22 * inch, fill=1, stroke=0)
             c.setFillColor(colors.white)
             c.setFont("Helvetica-Bold", 7.8)
             c.drawString(ix + 0.08 * inch, iy - 0.15 * inch, f"AREA {num_str}: {area_name}")
             ry = iy - 0.38 * inch
-            all_8 = [(r[0], base_pg) for r in page1_recs] + [(r[0], base_pg + 1) for r in page2_recs]
-            for r_title, r_pg in all_8:
+            all_8_recs = page1_recs + page2_recs
+            for r_idx_in_area, rec_tuple in enumerate(all_8_recs):
+                r_pg = area_start_pg + 1 + (r_idx_in_area // 2)
+                r_title = rec_tuple[0]
                 c.setFillColor(INK)
                 c.setFont("Times-Roman", 8.2)
                 short_t = r_title if len(r_title) <= 38 else r_title[:36] + "…"
@@ -375,14 +396,57 @@ def build_interior(pdf_path):
                 ry -= 0.22 * inch
         c.showPage()
 
-    # Pages 8-35: 112 Structured Recipe Cards
+    # Pages 8-77 -> Wait: 14 areas * 5 pages = 70 pages (Pages 8 to 77)
+    # Plus 3 Reference/Journal pages = 80 Pages total (Even number, > 72 min!)
     page_num = 8
-    margin_x = 0.52 * inch
+    margin_x = 0.55 * inch
     card_w = W - 2 * margin_x
-    card_h = 2.24 * inch
-    gap_y = 0.12 * inch
+    card_h = 4.45 * inch
+    gap_y = 0.24 * inch
+
     for num_str, area_name, p1_recs, p2_recs in WELLNESS_AREAS:
-        for sub_idx, recs_four in enumerate([p1_recs, p2_recs]):
+        all_8_recs = p1_recs + p2_recs
+
+        # Section Divider Page for each Wellness Area (14 pages)
+        draw_page_chrome(c, W, H, page_num, f"SECTION {num_str} • {area_name}")
+        c.setFillColor(SAGE_BG)
+        c.setStrokeColor(SAGE_DARK)
+        c.setLineWidth(1.5)
+        c.roundRect(0.85 * inch, 1.35 * inch, W - 1.70 * inch, H - 2.60 * inch, 12, fill=1, stroke=1)
+        c.setLineWidth(0.6)
+        c.roundRect(0.97 * inch, 1.47 * inch, W - 1.94 * inch, H - 2.84 * inch, 10, fill=0, stroke=1)
+
+        c.setFillColor(SAGE_DARK)
+        c.setFont("Helvetica-Bold", 11)
+        c.drawCentredString(W / 2, 8.85 * inch, f"W E L L N E S S   A R E A   {num_str}")
+        c.setFont("Times-Bold", 24)
+        c.drawCentredString(W / 2, 8.25 * inch, area_name)
+        c.line(2.2 * inch, 7.98 * inch, W - 2.2 * inch, 7.98 * inch)
+
+        draw_herb_icon(c, all_8_recs[0][1], W / 2 - 1.3 * inch, 6.75 * inch, scale=2.0)
+        draw_herb_icon(c, all_8_recs[2][1], W / 2, 6.75 * inch, scale=2.1)
+        draw_herb_icon(c, all_8_recs[4][1], W / 2 + 1.3 * inch, 6.75 * inch, scale=2.0)
+
+        area_desc = AREA_NOTES.get(num_str, "")
+        draw_wrapped_block(c, area_desc, 1.45 * inch, 5.55 * inch, W - 2.90 * inch,
+                           font="Times-Italic", size=11.5, leading=16.5, color=INK, max_lines=4)
+
+        c.setFillColor(SAGE_DARK)
+        c.setFont("Helvetica-Bold", 9.5)
+        c.drawCentredString(W / 2, 4.35 * inch, "FORMULATIONS IN THIS SECTION:")
+        ly_div = 4.02 * inch
+        for idx_r, r_item in enumerate(all_8_recs):
+            rec_global_num = (int(num_str) - 1) * 8 + idx_r + 1
+            c.setFillColor(INK)
+            c.setFont("Times-Roman", 10.2)
+            c.drawCentredString(W / 2, ly_div, f"#{rec_global_num:03d} — {r_item[0]}")
+            ly_div -= 0.28 * inch
+        c.showPage()
+        page_num += 1
+
+        # 4 Pages per Area (2 Large, Spacious Recipe Cards per Page -> 56 pages)
+        for pair_idx in range(4):
+            pair_recs = all_8_recs[pair_idx * 2 : (pair_idx + 1) * 2]
             draw_page_chrome(c, W, H, page_num, f"AREA {num_str} • {area_name}")
             c.setFillColor(SAGE_DARK)
             c.roundRect(margin_x, H - 0.94 * inch, card_w, 0.28 * inch, 4, fill=1, stroke=0)
@@ -390,63 +454,70 @@ def build_interior(pdf_path):
             c.setFont("Helvetica-Bold", 9)
             c.drawString(margin_x + 0.14 * inch, H - 0.84 * inch, f"WELLNESS AREA {num_str}: {area_name}")
             c.setFont("Times-Italic", 8.5)
-            c.drawRightString(W - margin_x - 0.14 * inch, H - 0.84 * inch, f"Formulations {sub_idx*4 + 1}–{sub_idx*4 + 4} of 8")
-            top_y = H - 1.04 * inch
-            for r_i, (r_title, r_icon, r_intro, r_ing, r_use, r_inst, r_safe) in enumerate(recs_four):
+            c.drawRightString(W - margin_x - 0.14 * inch, H - 0.84 * inch, f"Formulations {pair_idx*2 + 1}–{pair_idx*2 + 2} of 8")
+
+            top_y = H - 1.06 * inch
+            for r_i, (r_title, r_icon, r_intro, r_ing, r_use, r_inst, r_safe) in enumerate(pair_recs):
                 cy_top = top_y - r_i * (card_h + gap_y)
                 cy_bot = cy_top - card_h
                 c.setFillColor(colors.white)
                 c.setStrokeColor(SAGE_BORDER)
-                c.setLineWidth(0.9)
-                c.roundRect(margin_x, cy_bot, card_w, card_h, 5, fill=1, stroke=1)
-                safe_h = 0.34 * inch
+                c.setLineWidth(1.0)
+                c.roundRect(margin_x, cy_bot, card_w, card_h, 6, fill=1, stroke=1)
+
+                safe_h = 0.54 * inch
                 c.setFillColor(SAGE_BG)
                 c.rect(margin_x + 1, cy_bot + 1, card_w - 2, safe_h, fill=1, stroke=0)
                 c.setStrokeColor(SAGE_BORDER)
                 c.line(margin_x, cy_bot + safe_h, margin_x + card_w, cy_bot + safe_h)
                 c.setFillColor(SAGE_DARK)
-                c.setFont("Helvetica-Bold", 6.8)
-                c.drawString(margin_x + 0.10 * inch, cy_bot + safe_h - 0.12 * inch, "SAFETY & NOTE:")
-                draw_wrapped_block(c, r_safe, margin_x + 0.96 * inch, cy_bot + safe_h - 0.12 * inch,
-                                   card_w - 1.08 * inch, font="Times-Italic", size=7.2, leading=9.0, color=INK, max_lines=2)
+                c.setFont("Helvetica-Bold", 8.0)
+                c.drawString(margin_x + 0.14 * inch, cy_bot + safe_h - 0.18 * inch, "SAFETY & PRACTICAL NOTE:")
+                draw_wrapped_block(c, r_safe, margin_x + 1.82 * inch, cy_bot + safe_h - 0.18 * inch,
+                                   card_w - 1.98 * inch, font="Times-Italic", size=9.0, leading=11.5, color=INK, max_lines=3)
+
                 body_top = cy_top
                 body_bot = cy_bot + safe_h
-                c1_w, c2_w = 2.25 * inch, 2.45 * inch
+                c1_w, c2_w = 2.30 * inch, 2.50 * inch
                 c3_w = card_w - c1_w - c2_w
                 c.line(margin_x + c1_w, body_bot, margin_x + c1_w, body_top)
                 c.line(margin_x + c1_w + c2_w, body_bot, margin_x + c1_w + c2_w, body_top)
-                rec_num = (int(num_str) - 1) * 8 + sub_idx * 4 + r_i + 1
+
+                rec_num = (int(num_str) - 1) * 8 + pair_idx * 2 + r_i + 1
                 c.setFillColor(SAGE_DARK)
-                c.circle(margin_x + 0.20 * inch, body_top - 0.20 * inch, 0.11 * inch, fill=1, stroke=0)
+                c.circle(margin_x + 0.24 * inch, body_top - 0.26 * inch, 0.14 * inch, fill=1, stroke=0)
                 c.setFillColor(colors.white)
-                c.setFont("Helvetica-Bold", 6.5)
-                c.drawCentredString(margin_x + 0.20 * inch, body_top - 0.23 * inch, f"{rec_num:03d}")
-                draw_wrapped_block(c, r_title, margin_x + 0.36 * inch, body_top - 0.16 * inch,
-                                   c1_w - 0.44 * inch, font="Times-Bold", size=8.4, leading=9.8, color=SAGE_DARK, max_lines=2)
-                draw_herb_icon(c, r_icon, margin_x + 0.42 * inch, body_bot + 0.62 * inch, scale=0.95)
-                draw_wrapped_block(c, r_intro, margin_x + 0.84 * inch, body_top - 0.46 * inch,
-                                   c1_w - 0.92 * inch, font="Times-Roman", size=7.3, leading=9.3, color=INK, max_lines=9)
-                x2 = margin_x + c1_w + 0.10 * inch
+                c.setFont("Helvetica-Bold", 7.8)
+                c.drawCentredString(margin_x + 0.24 * inch, body_top - 0.29 * inch, f"{rec_num:03d}")
+
+                draw_wrapped_block(c, r_title, margin_x + 0.44 * inch, body_top - 0.20 * inch,
+                                   c1_w - 0.54 * inch, font="Times-Bold", size=10.5, leading=12.5, color=SAGE_DARK, max_lines=3)
+                draw_herb_icon(c, r_icon, margin_x + c1_w / 2, body_bot + 0.72 * inch, scale=1.45)
+                draw_wrapped_block(c, r_intro, margin_x + 0.14 * inch, body_top - 0.78 * inch,
+                                   c1_w - 0.28 * inch, font="Times-Roman", size=9.2, leading=12.2, color=INK, max_lines=10)
+
+                x2 = margin_x + c1_w + 0.14 * inch
                 c.setFillColor(SAGE_DARK)
-                c.setFont("Helvetica-Bold", 7.0)
-                c.drawString(x2, body_top - 0.15 * inch, "INGREDIENTS:")
-                y_after_ing = draw_wrapped_block(c, r_ing, x2, body_top - 0.27 * inch,
-                                                 c2_w - 0.18 * inch, font="Times-Roman", size=7.3, leading=9.2, color=INK, max_lines=5)
+                c.setFont("Helvetica-Bold", 8.5)
+                c.drawString(x2, body_top - 0.22 * inch, "INGREDIENTS & VESSEL:")
+                y_after_ing = draw_wrapped_block(c, r_ing, x2, body_top - 0.40 * inch,
+                                                 c2_w - 0.26 * inch, font="Times-Roman", size=9.2, leading=12.2, color=INK, max_lines=8)
                 c.setFillColor(SAGE_DARK)
-                c.setFont("Helvetica-Bold", 7.0)
-                c.drawString(x2, y_after_ing - 0.04 * inch, "USE & SHELF LIFE:")
-                draw_wrapped_block(c, r_use, x2, y_after_ing - 0.16 * inch,
-                                   c2_w - 0.18 * inch, font="Times-Roman", size=7.2, leading=9.1, color=INK, max_lines=4)
-                x3 = margin_x + c1_w + c2_w + 0.10 * inch
+                c.setFont("Helvetica-Bold", 8.5)
+                c.drawString(x2, y_after_ing - 0.14 * inch, "RECOMMENDED USE & STORAGE:")
+                draw_wrapped_block(c, r_use, x2, y_after_ing - 0.32 * inch,
+                                   c2_w - 0.26 * inch, font="Times-Roman", size=9.2, leading=12.2, color=INK, max_lines=7)
+
+                x3 = margin_x + c1_w + c2_w + 0.14 * inch
                 c.setFillColor(SAGE_DARK)
-                c.setFont("Helvetica-Bold", 7.0)
-                c.drawString(x3, body_top - 0.15 * inch, "PREPARATION INSTRUCTIONS:")
-                draw_wrapped_block(c, r_inst, x3, body_top - 0.28 * inch,
-                                   c3_w - 0.18 * inch, font="Times-Roman", size=7.3, leading=9.5, color=INK, max_lines=10)
+                c.setFont("Helvetica-Bold", 8.5)
+                c.drawString(x3, body_top - 0.22 * inch, "PREPARATION INSTRUCTIONS:")
+                draw_wrapped_block(c, r_inst, x3, body_top - 0.42 * inch,
+                                   c3_w - 0.26 * inch, font="Times-Roman", size=9.3, leading=12.8, color=INK, max_lines=16)
             c.showPage()
             page_num += 1
 
-    # Pages 36-37: Quick-Reference Herbal Materia Medica Chart
+    # Quick-Reference Herbal Materia Medica Chart (2 Pages)
     herbs_ref = [
         ("Chamomile", "Matricaria chamomilla", "Flowers", "Calming, digestive, soothing", "Tea, compress, salve", "Avoid if allergic to ragweed family"),
         ("Peppermint", "Mentha × piperita", "Leaves", "Cooling, carminative, clarifying", "Infusion, steam, roll-on", "May worsen severe acid reflux"),
@@ -498,7 +569,7 @@ def build_interior(pdf_path):
         c.showPage()
         page_num += 1
 
-    # Page 38: Personal Apothecary Formulation Journal
+    # Personal Apothecary Formulation Journal
     draw_page_chrome(c, W, H, page_num, "APOTHECARY JOURNAL")
     c.setFillColor(SAGE_DARK)
     c.setFont("Times-Bold", 17)
@@ -523,7 +594,7 @@ def build_interior(pdf_path):
     c.showPage()
     page_num += 1
 
-    # Page 39: Apothecary Measurement & Ratio Guide
+    # Apothecary Measurement & Ratio Guide + Closing Blessing (Page 82 -> Total 82 Pages)
     draw_page_chrome(c, W, H, page_num, "MEASUREMENTS & CONVERSIONS")
     c.setFillColor(SAGE_DARK)
     c.setFont("Times-Bold", 17)
@@ -553,40 +624,32 @@ def build_interior(pdf_path):
         c.setFont("Times-Roman", 9.5)
         c.drawString(4.35 * inch, cy_t - 0.30 * inch, col3)
         cy_t -= 0.55 * inch
-    c.showPage()
-    page_num += 1
 
-    # Page 40: Closing Apothecary Blessing & Notes
-    draw_page_chrome(c, W, H, page_num, "CLOSING NOTES")
     c.setFillColor(SAGE_DARK)
-    c.setFont("Times-Bold", 20)
-    c.drawCentredString(W / 2, 7.60 * inch, "MAY YOUR HOME APOTHECARY FLOURISH")
-    c.line(2.2 * inch, 7.42 * inch, W - 2.2 * inch, 7.42 * inch)
-    draw_herb_icon(c, "chamomile", W / 2 - 1.2 * inch, 6.20 * inch, scale=1.8)
-    draw_herb_icon(c, "tulsi", W / 2, 6.20 * inch, scale=1.8)
-    draw_herb_icon(c, "lavender", W / 2 + 1.2 * inch, 6.20 * inch, scale=1.8)
+    c.setFont("Times-Bold", 15)
+    c.drawCentredString(W / 2, 4.15 * inch, "MAY YOUR HOME APOTHECARY FLOURISH")
     draw_wrapped_block(
         c,
-        "Every cup of steeped chamomile, every jar of golden calendula oil, and every simmered pot of spiced elderberry syrup connects your kitchen to centuries of gentle botanical stewardship. Keep learning, label your jars with care, and honor the timeless wisdom of plants.",
-        1.25 * inch, 4.95 * inch, W - 2.50 * inch, font="Times-Italic", size=11.5, leading=17, color=INK, max_lines=6
+        "Every cup of steeped chamomile, every jar of golden calendula oil, and every simmered pot of spiced elderberry syrup connects your kitchen to centuries of gentle botanical stewardship. Keep learning, label your jars with care, and honor the timeless wisdom of plants. — Md Moinul Islam",
+        1.15 * inch, 3.75 * inch, W - 2.30 * inch, font="Times-Italic", size=10.5, leading=15, color=INK, max_lines=5
     )
-    c.setFillColor(SAGE_DARK)
-    c.setFont("Times-Bold", 12)
-    c.drawCentredString(W / 2, 3.35 * inch, "— Md Moinul Islam —")
     c.save()
+    return page_num
 
-def build_cover(pdf_path, pages=40):
-    # Exact KDP 8.5 x 11 Wraparound Cover Dimensions (Standard Color / White Paper: 0.002252 in/page)
-    trim_w, trim_h = 8.5 * inch, 11.0 * inch
+def build_cover(pdf_path, pages=81):
+    # Official KDP 8.5 x 11 Wraparound Cover Dimensions
+    # Standard Color Interior (White Paper): 0.002252 in per page
+    trim_w = 8.5 * inch
+    trim_h = 11.0 * inch
     bleed = 0.125 * inch
-    spine_w = max(0.09 * inch, pages * 0.002252 * inch)
-    total_w = bleed + trim_w + spine_w + trim_w + bleed
-    total_h = bleed + trim_h + bleed
+    spine_w = round(pages * 0.002252, 4) * inch
+    total_w = round(bleed + trim_w + spine_w + trim_w + bleed, 4)
+    total_h = round(bleed + trim_h + bleed, 4)
 
     c = canvas.Canvas(pdf_path, pagesize=(total_w, total_h))
-    c.setTitle("The Home Apothecary & Herbal Remedies Handbook — Cover")
+    c.setTitle("The Home Apothecary & Herbal Remedies Handbook - Cover")
 
-    # Deep Vintage Plum Background matching front_cover.jpg
+    # Deep Vintage Plum Background
     c.setFillColor(PLUM_BG)
     c.rect(0, 0, total_w, total_h, fill=1, stroke=0)
 
@@ -598,9 +661,18 @@ def build_cover(pdf_path, pages=40):
     c.setFillColor(PLUM_DARK)
     c.rect(spine_x0, 0, spine_w, total_h, fill=1, stroke=0)
 
-    # Front Cover: High-Detail Vintage Botanical Art (front_cover.jpg)
-    if os.path.exists("front_cover.jpg"):
-        c.drawImage("front_cover.jpg", front_x0, 0, width=trim_w + bleed, height=total_h, preserveAspectRatio=False)
+    # Convert front_cover.jpg to clean RGB PNG so KDP PDF processor never fails
+    cover_img_path = None
+    for candidate in ("front_cover.jpg", "front_cover.jpeg", "front_cover.png"):
+        if os.path.exists(candidate):
+            cover_img_path = candidate
+            break
+
+    if cover_img_path:
+        clean_png = "output/_clean_front_cover.png"
+        with Image.open(cover_img_path) as im:
+            im.convert("RGB").save(clean_png, format="PNG")
+        c.drawImage(clean_png, front_x0, 0, width=trim_w + bleed, height=total_h, preserveAspectRatio=False)
 
     # Back Cover Design & Blurb (Left Side)
     bx_center = back_x0 + trim_w / 2
@@ -641,6 +713,6 @@ def build_cover(pdf_path, pages=40):
     c.save()
 
 if __name__ == "__main__":
-    build_interior("output/Interior_Color_40p.pdf")
-    build_cover("output/Cover_Wrap_40p.pdf", pages=40)
-    print("Successfully built 40-page Interior and Cover PDFs!")
+    total_pages = build_interior("output/Interior_Color_81p.pdf")
+    build_cover("output/Cover_Wrap_81p.pdf", pages=total_pages)
+    print(f"Successfully built {total_pages}-page Interior and Cover PDFs!")
